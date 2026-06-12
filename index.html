@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>JARVIS | Voice Assistant</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2dd4bf">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+      font-family: 'Segoe UI', 'SF Pro Text', system-ui, -apple-system, 'Inter', 'Poppins', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    /* main card container */
+    .jarvis-container {
+      max-width: 480px;
+      width: 100%;
+      margin: auto;
+      background: rgba(10, 20, 28, 0.65);
+      backdrop-filter: blur(20px);
+      border-radius: 56px;
+      border: 1px solid rgba(0, 255, 255, 0.25);
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(0, 255, 255, 0.2) inset;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    /* header: J.A.R.V.I.S badge */
+    .header {
+      padding: 24px 24px 12px 24px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+    }
+    .title {
+      display: flex;
+      flex-direction: column;
+    }
+    .jarvis-logo {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e0f2fe, #2dd4bf);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 8px rgba(45,212,191,0.3);
+    }
+    .badge {
+      font-size: 0.7rem;
+      color: #7dd3fc;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      font-weight: 300;
+    }
+    .status-led {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 20, 30, 0.7);
+      padding: 6px 12px;
+      border-radius: 60px;
+      backdrop-filter: blur(4px);
+    }
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 6px #4ade80;
+      transition: all 0.2s;
+    }
+    .led.listening {
+      background: #facc15;
+      box-shadow: 0 0 12px #facc15;
+      animation: pulse 1.2s infinite;
+    }
+    .led.processing {
+      background: #3b82f6;
+      box-shadow: 0 0 12px #3b82f6;
+      animation: spin-pulse 0.9s infinite alternate;
+    }
+    .status-text {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      text-transform: uppercase;
+    }
+
+    /* visualizer / circle area */
+    .visualizer-section {
+      display: flex;
+      justify-content: center;
+      padding: 20px 20px 10px 20px;
+    }
+    .voice-circle {
+      width: 150px;
+      height: 150px;
+      background: radial-gradient(circle, rgba(0,255,200,0.1) 0%, rgba(2,45,55,0.8) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid rgba(0, 255, 200, 0.5);
+      box-shadow: 0 0 30px rgba(0,255,200,0.2);
+      transition: all 0.2s;
+    }
+    .inner-core {
+      width: 100px;
+      height: 100px;
+      background: #0a1922;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.4rem;
+      color: #2dd4bf;
+      text-shadow: 0 0 5px cyan;
+      transition: transform 0.2s ease;
+    }
+    .listening-animation .inner-core {
+      transform: scale(1.08);
+      box-shadow: 0 0 0 6px rgba(0,255,200,0.3);
+    }
+
+    /* transcript / message area */
+    .conversation {
+      background: rgba(0, 0, 0, 0.4);
+      margin: 16px 20px;
+      padding: 18px 16px;
+      border-radius: 36px;
+      min-height: 110px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(72, 187, 255, 0.2);
+    }
+    .user-speech, .jarvis-reply {
+      margin-bottom: 14px;
+      transition: all 0.2s;
+    }
+    .speech-label {
+      font-size: 0.7rem;
+      letter-spacing: 1px;
+      font-weight: 600;
+      color: #7aa2f7;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .jarvis-reply .speech-label {
+      color: #4fd1c5;
+    }
+    .message-text {
+      font-size: 1rem;
+      line-height: 1.4;
+      color: #e2e8f0;
+      word-break: break-word;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 14px;
+      border-radius: 24px;
+      display: inline-block;
+      max-width: 100%;
+    }
+    .jarvis-reply .message-text {
+      background: rgba(45, 212, 191, 0.1);
+      border-left: 3px solid #2dd4bf;
+    }
+    .empty-msg {
+      color: #5a6e8a;
+      font-style: italic;
+      font-size: 0.85rem;
+    }
+
+    /* action buttons */
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      padding: 12px 20px 28px 20px;
+    }
+    .btn {
+      background: rgba(20, 30, 45, 0.8);
+      border: 1px solid rgba(0, 255, 200, 0.5);
+      backdrop-filter: blur(12px);
+      padding: 14px 22px;
+      border-radius: 48px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #ccf4ff;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-primary {
+      background: linear-gradient(145deg, #0f2a35, #07161f);
+      border-color: #2dd4bf;
+      color: white;
+      text-shadow: 0 0 3px cyan;
+    }
+    .btn-secondary {
+      border-color: #5b8c9a;
+      background: #111c26;
+    }
+    .mic-icon {
+      font-size: 1.3rem;
+    }
+    footer {
+      text-align: center;
+      padding: 14px 16px 20px;
+      font-size: 0.65rem;
+      color: #3b6e7e;
+      border-top: 1px solid rgba(45,212,191,0.2);
+      letter-spacing: 0.4px;
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.5; transform: scale(1);}
+      100% { opacity: 1; transform: scale(1.2); background: #fbbf24; }
+    }
+    @keyframes spin-pulse {
+      0% { box-shadow: 0 0 0px #3b82f6; opacity: 0.7; }
+      100% { box-shadow: 0 0 14px #3b82f6; opacity: 1; }
+    }
+    /* mobile optimized */
+    @media (max-width: 480px) {
+      .btn { padding: 12px 18px; font-size: 0.9rem;}
+      .voice-circle { width: 130px; height: 130px;}
+      .inner-core { width: 85px; height: 85px; font-size: 2.8rem;}
+    }
+  </style>
+</head>
+<body>
+<div class="jarvis-container">
+  <div class="header">
+    <div class="title">
+      <div class="jarvis-logo">J.A.R.V.I.S</div>
+      <div class="badge">🔊 AI VOICE ENGINE · MARK VII</div>
+    </div>
+    <div class="status-led">
+      <div class="led" id="statusLed"></div>
+      <div class="status-text" id="statusLabel">STANDBY</div>
+    </div>
+  </div>
+
+  <div class="visualizer-section">
+    <div class="voice-circle" id="voiceCircle">
+      <div class="inner-core" id="innerCore">🎙️</div>
+    </div>
+  </div>
+
+  <div class="conversation">
+    <div class="user-speech">
+      <div class="speech-label">🕹️ YOU SAID</div>
+      <div class="message-text" id="userText">—</div>
+    </div>
+    <div class="jarvis-reply">
+      <div class="speech-label">⚡ JARVIS RESPONDS</div>
+      <div class="message-text" id="jarvisText">"Awaiting your command, sir."</div>
+    </div>
+  </div>
+
+  <div class="action-buttons">
+    <button class="btn btn-primary" id="micBtn">
+      <span class="mic-icon">🎤</span> TALK
+    </button>
+    <button class="btn btn-secondary" id="clearBtn">
+      <span>🗑️</span> CLEAR
+    </button>
+  </div>
+  <footer>
+    🎙️ Tap TALK & speak naturally · Jarvis will reply · Web speech AI
+  </footer>
+</div>
+
+<script>
+  // ------------------- JARVIS CORE VOICE ASSISTANT -------------------
+  // Intelligent responses + fallback commands, voice synthesis, and recognition
+  (function(){
+    // DOM elements
+    const micBtn = document.getElementById('micBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const userTextDiv = document.getElementById('userText');
+    const jarvisTextDiv = document.getElementById('jarvisText');
+    const statusLed = document.getElementById('statusLed');
+    const statusLabelSpan = document.getElementById('statusLabel');
+    const voiceCircle = document.getElementById('voiceCircle');
+    const innerCore = document.getElementById('innerCore');
+
+    // State management
+    let isListening = false;
+    let recognition = null;
+    let synthesisSupported = 'speechSynthesis' in window;
+    let voicesLoaded = false;
+    let preferredVoice = null;
+
+    // ------------------- Helper: Speak with JARVIS voice -------------------
+    function speakJarvis(message) {
+      if (!synthesisSupported) {
+        console.warn("Speech synthesis not supported");
+        return;
+      }
+      // Cancel any ongoing speech to avoid overlapping
+      window.speechSynthesis.cancel();
+      
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.rate = 0.95;
+      utterance.pitch = 1.1;
+      utterance.volume = 1;
+      utterance.lang = 'en-US';
+      
+      // Try to set a sophisticated male/ai-like voice (Jarvis style)
+      if (voicesLoaded && preferredVoice) {
+        utterance.voice = preferredVoice;
+      } else {
+        // attempt to fetch and set voice asynchronously
+        const setVoice = () => {
+          const voices = window.speechSynthesis.getVoices();
+          if (voices.length) {
+            // prefer Google UK English Male or any en-US male, or Microsoft David
+            const jarvisVoice = voices.find(voice => voice.name.includes('Google UK English Male') || 
+                                                        voice.name.includes('Microsoft David') ||
+                                                        (voice.lang.includes('en-US') && voice.name.includes('Male'))) ||
+                                 voices.find(voice => voice.lang.includes('en-US')) || voices[0];
+            if (jarvisVoice) utterance.voice = jarvisVoice;
+          }
+        };
+        if (window.speechSynthesis.getVoices().length) {
+          setVoice();
+        } else {
+          window.speechSynthesis.onvoiceschanged = () => {
+            setVoice();
+            voicesLoaded = true;
+          };
+        }
+      }
+      
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    // Preload voices
+    if (synthesisSupported) {
+      window.speechSynthesis.getVoices(); // prime
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          voicesLoaded = true;
+          const voices = window.speechSynthesis.getVoices();
+          preferredVoice = voices.find(v => v.name.includes('Google UK English Male') || v.name.includes('David')) || 
+                           voices.find(v => v.lang === 'en-US' && v.localService === false) || 
+                           voices.find(v => v.lang === 'en-US');
+        };
+      } else {
+        setTimeout(() => {
+          const voices = window.speechSynthesis.getVoices();
+          if(voices.length) preferredVoice = voices[0];
+          voicesLoaded = true;
+        }, 200);
+      }
+    }
+    
+    // ------------------- JARVIS BRAIN: contextual responses + smart commands -------------------
+    function processCommand(commandText) {
+      let lowerMsg = commandText.toLowerCase().trim();
+      
+      // Greetings & identity
+      if (lowerMsg.match(/(hello|hi|hey|greetings|jarvis|good morning|good evening)/i)) {
+        if(lowerMsg.includes("jarvis")) return "Right here, sir. How may I assist you today?";
+        return "Greetings, sir. I am JARVIS, your intelligent voice assistant. Ready to help.";
+      }
+      // Time & Date
+      if (lowerMsg.match(/(what('s| is) the time|current time|tell me time)/i)) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return `The current time is ${timeStr}.`;
+      }
+      if (lowerMsg.match(/(what('s| is) the date|today('s)? date|current date)/i)) {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        return `Today is ${dateStr}.`;
+      }
+      // Weather mock (smart contextual)
+      if (lowerMsg.match(/(weather|temperature|rain|forecast)/i)) {
+        return "I would normally fetch live weather data, but for this simulation, I'd advise checking your local radar. It looks clear and cool, sir.";
+      }
+      // Jokes
+      if (lowerMsg.match(/(tell me a joke|make me laugh|funny|joke)/i)) {
+        const jokes = [
+          "Why don't scientists trust atoms? Because they make up everything!",
+          "Why did the AI go to art school? To learn how to draw better boundaries!",
+          "What do you call a fake noodle? An impasta.",
+          "Sir, why did the robot go on vacation? It needed to recharge its batteries."
+        ];
+        return jokes[Math.floor(Math.random() * jokes.length)];
+      }
+      // Open a website command: "open youtube" or "open google"
+      if (lowerMsg.match(/open (youtube|google|github|gmail|maps)/i)) {
+        let site = "";
+        if (lowerMsg.includes("youtube")) site = "https://www.youtube.com";
+        else if (lowerMsg.includes("google")) site = "https://www.google.com";
+        else if (lowerMsg.includes("github")) site = "https://www.github.com";
+        else if (lowerMsg.includes("gmail")) site = "https://mail.google.com";
+        else if (lowerMsg.includes("maps")) site = "https://maps.google.com";
+        if (site) {
+          window.open(site, '_blank');
+          return `Opening ${site.split('//')[1]} for you, sir.`;
+        }
+      }
+      // Search the web
+      if (lowerMsg.startsWith("search for") || lowerMsg.startsWith("search") || lowerMsg.match(/google (.*)/i)) {
+        let query = commandText.replace(/search for|search|google/i, '').trim();
+        if(query) {
+          window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
+          return `Searching the web for ${query}. Here's what I found, sir.`;
+        }
+        return "What would you like me to search, sir?";
+      }
+      // calculator / math
+      if (lowerMsg.match(/(calculate|compute|what is|math:|plus|minus|times|divided by)/i)) {
+        try {
+          let expression = commandText.replace(/calculate|compute|what is|math:/gi, '').replace(/[^0-9+\-*/.()]/g, '');
+          if(expression.match(/[+\-*/]/) && !expression.match(/[a-zA-Z]/)) {
+            // eslint-disable-next-line no-eval
+            let result = eval(expression);
+            if(!isNaN(result) && isFinite(result)) {
+              return `The result is ${result}.`;
+            }
+          }
+        } catch(e) {}
+        return "I'm sorry sir, I couldn't compute that expression.";
+      }
+      // Reminder / note (mock)
+      if (lowerMsg.match(/(remind me|remember|note to self)/i)) {
+        let reminderText = commandText.replace(/remind me|remember|note to self/gi, '').trim();
+        if(reminderText) {
+          localStorage.setItem('jarvis_note', reminderText);
+          return `I've made a note: "${reminderText}". I will keep it in memory.`;
+        }
+        return "What should I remember, sir?";
+      }
+      // Retrieve last note
+      if (lowerMsg.match(/(what is my note|retrieve note|read my note)/i)) {
+        const savedNote = localStorage.getItem('jarvis_note');
+        if(savedNote) return `Your last note says: ${savedNote}.`;
+        return "You have no saved notes, sir. Would you like me to remember something?";
+      }
+      // Clear note
+      if (lowerMsg.match(/(clear my note|delete note)/i)) {
+        localStorage.removeItem('jarvis_note');
+        return "Your note has been erased, sir.";
+      }
+      // System status or about
+      if (lowerMsg.match(/(status|system check|are you there|diagnostic)/i)) {
+        return "All systems operational. Audio module online, cognitive matrix active. At your service, sir.";
+      }
+      // help commands
+      if (lowerMsg.match(/(help|what can you do|commands|capabilities)/i)) {
+        return "I can tell time & date, tell jokes, open websites (YouTube, Google, Github), perform calculations, set reminders, search the web, and more. Just ask, sir.";
+      }
+      // thanks
+      if (lowerMsg.match(/(thank|thanks|appreciate)/i)) {
+        return "Always a pleasure to be of service, sir.";
+      }
+      // bye / exit
+      if (lowerMsg.match(/(goodbye|bye|exit|shutdown)/i)) {
+        return "Goodbye, sir. Call upon me anytime.";
+      }
+      // fallback creative answer
+      return `I heard you say: "${commandText}". I'm still learning, but I'm ready to assist with commands like time, date, open websites, jokes, math, and notes. What else can I do for you?`;
+    }
+    
+    // update UI with user query + JARVIS answer
+    function updateUIAndSpeak(userInput, jarvisResponse) {
+      userTextDiv.innerText = userInput || "(nothing heard)";
+      jarvisTextDiv.innerText = jarvisResponse;
+      speakJarvis(jarvisResponse);
+    }
+    
+    // clear conversation
+    function clearConversation() {
+      userTextDiv.innerText = "—";
+      jarvisTextDiv.innerText = "Cleared. Awaiting your command, sir.";
+      // stop any ongoing speech
+      if (synthesisSupported) window.speechSynthesis.cancel();
+      // also reset listening visual if needed
+      if (isListening) stopListening();
+    }
+    
+    // ---------- Speech Recognition Handler with Jarvis ----------
+    function initSpeechRecognition() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert("Your browser does not support Voice Recognition. Please use Chrome, Edge, or Safari on mobile.");
+        micBtn.disabled = true;
+        micBtn.style.opacity = "0.5";
+        return null;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recog = new SpeechRecognition();
+      recog.continuous = false;
+      recog.interimResults = false;
+      recog.lang = 'en-US';
+      recog.maxAlternatives = 1;
+      return recog;
+    }
+    
+    // start listening
+    function startListening() {
+      if (isListening) return;
+      if (!recognition) {
+        recognition = initSpeechRecognition();
+        if (!recognition) return;
+        attachRecognitionEvents();
+      }
+      try {
+        recognition.start();
+        isListening = true;
+        updateStatusUI('listening');
+        userTextDiv.innerText = "🎧 Listening...";
+      } catch (err) {
+        console.warn(err);
+        // fallback: restart recognition if already started
+        if (err.name === 'InvalidStateError') {
+          stopListening();
+          setTimeout(() => startListening(), 200);
+        } else {
+          updateStatusUI('error');
+          jarvisTextDiv.innerText = "Microphone error. Please refresh and allow permissions.";
+        }
+      }
+    }
+    
+    function stopListening() {
+      if (recognition && isListening) {
+        try {
+          recognition.abort();
+        } catch(e) {}
+        isListening = false;
+        updateStatusUI('standby');
+      } else {
+        isListening = false;
+        updateStatusUI('standby');
+      }
+    }
+    
+    function attachRecognitionEvents() {
+      if (!recognition) return;
+      recognition.onstart = () => {
+        isListening = true;
+        updateStatusUI('listening');
+        voiceCircle.classList.add('listening-animation');
+      };
+      recognition.onend = () => {
+        isListening = false;
+        voiceCircle.classList.remove('listening-animation');
+        updateStatusUI('standby');
+        // if no result triggered automatically, set a fallback idle
+        if (userTextDiv.innerText === "🎧 Listening...") {
+          userTextDiv.innerText = "—";
+        }
+      };
+      recognition.onerror = (event) => {
+        console.error("Recognition error", event.error);
+        isListening = false;
+        voiceCircle.classList.remove('listening-animation');
+        updateStatusUI('standby');
+        if (event.error === 'not-allowed') {
+          jarvisTextDiv.innerText = "Microphone permission denied. Please allow access and try again.";
+        } else if (event.error !== 'aborted') {
+          jarvisTextDiv.innerText = "Voice recognition error. Tap TALK again.";
+        }
+      };
+      recognition.onresult = (event) => {
+        const last = event.results.length - 1;
+        const transcript = event.results[last][0].transcript;
+        if (transcript && transcript.trim()) {
+          userTextDiv.innerText = `"${transcript}"`;
+          // process by Jarvis brain
+          const answer = processCommand(transcript);
+          jarvisTextDiv.innerText = answer;
+          speakJarvis(answer);
+        } else {
+          userTextDiv.innerText = "(empty)";
+          jarvisTextDiv.innerText = "I didn't catch that, sir. Please try again.";
+        }
+        // after processing, stop recognition mic gracefully
+        stopListening();
+      };
+    }
+    
+    function updateStatusUI(mode) {
+      const led = document.getElementById('statusLed');
+      const label = document.getElementById('statusLabel');
+      if (mode === 'listening') {
+        led.className = 'led listening';
+        label.innerText = 'LISTENING';
+      } else if (mode === 'processing') {
+        led.className = 'led processing';
+        label.innerText = 'THINKING';
+      } else {
+        led.className = 'led';
+        label.innerText = 'STANDBY';
+      }
+    }
+    
+    // override for speak processing toggling
+    const originalSpeak = speakJarvis;
+    window.speakJarvis = function(msg) {
+      updateStatusUI('processing');
+      originalSpeak(msg);
+      // reset status after speech ends
+      const checkInterval = setInterval(() => {
+        if (!window.speechSynthesis.speaking) {
+          updateStatusUI('standby');
+          clearInterval(checkInterval);
+        }
+      }, 200);
+      setTimeout(() => {
+        if (window.speechSynthesis.speaking) {
+          // safety fallback after long speech
+          setTimeout(() => { if(!window.speechSynthesis.speaking) updateStatusUI('standby'); }, 800);
+        }
+      }, 300);
+    };
+    speakJarvis = window.speakJarvis;
+    
+    // replace references
+    const originalProcess = processCommand;
+    
+    // expose final speak & updateUI
+    function finalizeResponse(userInput, response) {
+      updateUIAndSpeak(userInput, response);
+    }
+    window.processCommand = processCommand;
+    
+    // overriding updateUIAndSpeak to use dynamic status
+    const superUpdate = updateUIAndSpeak;
+    window.updateUIAndSpeak = function(userInput, response) {
+      superUpdate(userInput, response);
+      updateStatusUI('processing');
+      setTimeout(() => {
+        if (!window.speechSynthesis.speaking) updateStatusUI('standby');
+      }, 400);
+    };
+    updateUIAndSpeak = window.updateUIAndSpeak;
+    
+    // attach clear button
+    clearBtn.onclick = () => {
+      clearConversation();
+      if (isListening) stopListening();
+      if (synthesisSupported) window.speechSynthesis.cancel();
+    };
+    
+    // mic click handler
+    micBtn.onclick = () => {
+      if (isListening) {
+        stopListening();
+      } else {
+        if (synthesisSupported) window.speechSynthesis.cancel();
+        startListening();
+      }
+    };
+    
+    // rewire recognition
+    const origStart = startListening;
+    window.startListening = startListening;
+    // final setup: init recognition instance on first click demand
+    recognition = initSpeechRecognition();
+    if(recognition) attachRecognitionEvents();
+    
+    // Ensure voice circle animation stops when not listening
+    function finalVisuals() { }
+    // add one extra greeting on load for first-time feel
+    setTimeout(() => {
+      if(synthesisSupported && !voicesLoaded) {
+        // optional minor welcome voice
+      }
+      jarvisTextDiv.innerText = "JARVIS online. Tap the microphone, sir.";
+    }, 500);
+  })();
+</script>
+</body>
+</html>
